@@ -1,20 +1,33 @@
 name: Build CrewRoster APK
+
 on:
   workflow_dispatch:
+    inputs:
+      build_type:
+        description: "debug ya release"
+        required: false
+        default: "debug"
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - uses: android-actions/setup-android@v3
+
       - name: Setup Capacitor Android
         run: |
           mkdir -p www
@@ -26,7 +39,24 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+
+      - name: Rename APK with tag
+        id: apk_info
+        run: |
+          TAG="v0.1-${{ github.run_number }}"
+          APK_OUT="CrewRoster-${TAG}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$APK_OUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "apk=$APK_OUT" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@v4
         with:
           name: CrewRoster-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.apk_info.outputs.apk }}
+
+      - name: Publish GitHub Release with APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.apk_info.outputs.tag }}
+          name: CrewRoster ${{ steps.apk_info.outputs.tag }}
+          files: ${{ steps.apk_info.outputs.apk }}
