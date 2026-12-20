@@ -26,10 +26,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
-
       - name: Setup Capacitor Android
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
+          yes | sdkmanager --licenses || true
           mkdir -p www
           cp index.html www/index.html
           npm init -y
