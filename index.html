@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrewRoster</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --card-2: #f8faf9;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #16a34a;
+      --accent-dark: #15803d;
+      --accent-soft: #dcfce7;
+      --warn: #f59e0b;
+      --danger: #dc2626;
+      --info: #0ea5e9;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); }
+    .app { max-width: 1040px; margin: 0 auto; }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 10px 14px; margin-bottom: 12px; position: sticky; top: 8px; z-index: 30;
+      box-shadow: 0 4px 18px rgba(17, 24, 39, 0.05);
+    }
+    .menu-btn {
+      width: 40px; height: 38px; border-radius: 999px; background: var(--card-2);
+      color: var(--text); border: 1px solid var(--border); font-size: 1.15rem;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px;
+      border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;
+    }
+    .pill.ok { background: var(--accent-soft); color: var(--accent-dark); border-color: #86efac; }
+    .pill.warn { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+
+    .lock-screen {
+      position: fixed; inset: 0; background: var(--bg); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .lock-screen.open { display: flex; }
+    .lock-card {
+      width: min(360px, 100%); background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 22px; text-align: center;
+      box-shadow: 0 12px 32px rgba(17, 24, 39, 0.08);
+    }
+
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(17, 24, 39, 0.45); z-index: 50; display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: min(360px, 92vw);
+      background: var(--card); border-right: 1px solid var(--border);
+      padding: 16px; overflow-y: auto; z-index: 60; transform: translateX(-100%);
+      transition: transform 0.2s ease; box-shadow: 0 12px 32px rgba(17, 24, 39, 0.12);
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 12px 0; }
+    .tab-btn {
+      height: 36px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--muted); font-weight: 700; font-size: 0.76rem; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+
+    .about-card {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; user-select: none;
+    }
+    .about-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .about-title { font-size: 1.05rem; font-weight: 800; color: var(--text); }
+    .about-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .about-badge {
+      font-size: 0.68rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent-dark); border: 1px solid #86efac;
+      flex-shrink: 0;
+    }
+    .about-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .about-row {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      padding: 9px 11px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+    .about-label { color: var(--muted); flex-shrink: 0; }
+    .about-val { color: var(--text); font-weight: 600; text-align: right; word-break: break-word; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 16px; margin-bottom: 12px;
+      box-shadow: 0 4px 18px rgba(17, 24, 39, 0.04);
+    }
+    h1 { font-size: 1.06rem; margin: 0; color: var(--text); }
+    h2 { font-size: 0.98rem; margin: 0; color: var(--text); }
+    .muted { color: var(--muted); font-size: 0.78rem; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .profile-hero { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .dp-box {
+      width: 74px; height: 74px; border-radius: 50%; border: 2.5px solid var(--accent);
+      background: var(--accent-soft); overflow: hidden; display: flex; align-items: center;
+      justify-content: center; font-size: 1.45rem; font-weight: 800; color: var(--accent-dark);
+      flex-shrink: 0; cursor: pointer;
+    }
+    .dp-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .dp-preview {
+      width: 64px; height: 64px; border-radius: 50%; border: 1.5px solid var(--accent);
+      background: var(--accent-soft); overflow: hidden; display: flex; align-items: center;
+      justify-content: center; font-weight: 800; color: var(--accent-dark); flex-shrink: 0;
+    }
+    .dp-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .kpi-banner {
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      border-radius: 16px; padding: 12px; margin-top: 10px; color: #ffffff;
+    }
+    .kpi-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .kpi {
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 13px; padding: 11px;
+    }
+    .kpi span { display: block; font-size: 0.74rem; color: rgba(255, 255, 255, 0.88); }
+    .kpi b { display: block; font-size: 1.15rem; margin-top: 3px; color: #ffffff; }
+    .kpi.salary b { color: #ffffff; }
+    .kpi.ot b { color: #fef08a; }
+    .kpi.absent b { color: #fecaca; }
+    .kpi.total {
+      background: #ffffff; border-color: #ffffff; grid-column: span 2;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    }
+    .kpi.total span { color: var(--muted); }
+    .kpi.total b { color: var(--accent-dark); font-size: 1.38rem; }
+
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.76rem; color: var(--muted); margin-bottom: 10px; }
+    input, select, button, textarea {
+      border-radius: 11px; border: 1px solid var(--border);
+      padding: 7px 10px; font-size: 0.85rem; height: 36px;
+    }
+    textarea { height: auto; }
+    input, select, textarea { background: var(--card-2); color: var(--text); width: 100%; }
+    button { cursor: pointer; font-weight: 600; color: #ffffff; background: var(--accent); border: none; width: auto; }
+    button:hover { background: var(--accent-dark); }
+    button.secondary { background: #ecfdf5; color: var(--accent-dark); border: 1px solid #86efac; }
+    button.warn { background: var(--warn); color: #ffffff; }
+    button.danger { background: var(--danger); color: #ffffff; }
+    button.ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    button.nav-btn { height: 34px; padding: 0 12px; background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+
+    .profile-actions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .profile-actions button { width: 100%; }
+
+    .sheet-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .sheet-switcher { display: grid; grid-template-columns: auto minmax(110px, 1fr) auto; gap: 6px; align-items: center; }
+    .sheet-switcher select { height: 34px; padding: 4px 8px; font-size: 0.82rem; }
+    .m-card-single { background: var(--card-2); border: 1px solid #86efac; border-radius: 14px; padding: 13px; }
+    .m-card-single .m-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .m-card-single .m-meta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; color: var(--muted); font-size: 0.82rem; }
+    .m-card-single .m-net { color: var(--accent-dark); font-size: 1.24rem; font-weight: 800; margin-top: 6px; }
+
+    .calc-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-top: 10px; }
+    .calc-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+    .calc-row.final { border-bottom: none; font-size: 1.12rem; font-weight: 800; color: var(--accent-dark); padding-top: 9px; }
+
+    .alerts { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .alert-item { background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; border-radius: 11px; padding: 8px 11px; font-size: 0.8rem; font-weight: 500; }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 700; background: var(--card-2); }
+    th.num, td.num { text-align: right; padding-right: 6px; }
+    td input[type="time"] {
+      width: 114px; min-width: 114px; max-width: 114px;
+      height: 34px; padding: 4px 6px; font-size: 0.78rem; letter-spacing: 0;
+    }
+    td select {
+      width: 82px; min-width: 82px; height: 34px; padding: 4px 5px; font-size: 0.76rem;
+    }
+    .ot-pill { color: #b45309; font-weight: 700; }
+    .today-row { outline: 1.5px solid var(--accent); background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <div class="lock-screen" id="lockScreen">
+    <div class="lock-card">
+      <h1>CrewRoster</h1>
+      <div class="row" style="justify-content:center;margin-top:14px;">
+        <input type="password" id="lockPinInput" placeholder="PIN" style="max-width:180px;text-align:center;" />
+        <button type="button" onclick="unlockWithPin()">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+  <aside class="drawer" id="drawer">
+    <div class="row" style="justify-content:space-between;">
+      <b>Menu</b>
+      <button type="button" class="ghost" onclick="toggleDrawer(false)">Close</button>
+    </div>
+
+    <div class="drawer-tabs">
+      <button type="button" class="tab-btn active" id="tabProfile" onclick="switchTab('profile')">Profile</button>
+      <button type="button" class="tab-btn" id="tabSetting" onclick="switchTab('setting')">Setting</button>
+      <button type="button" class="tab-btn" id="tabLogin" onclick="switchTab('login')">Login</button>
+      <button type="button" class="tab-btn" id="tabAbout" onclick="switchTab('about')">About</button>
+    </div>
+
+    <div id="panelProfile">
+      <div class="row" style="margin-bottom:10px;">
+        <div class="dp-preview" id="dpDraftPreview"></div>
+        <div style="flex:1;min-width:140px;">
+          <label class="field" style="margin-bottom:4px;">
+            DP Photo
+            <input type="file" id="dpFileInput" accept="image/*" onchange="onDpUpload(event)" />
+          </label>
+          <button type="button" class="ghost" onclick="clearDpDraft()">Remove DP</button>
+        </div>
+      </div>
+      <label class="field">
+        Your Name
+        <input type="text" id="userNameInput" placeholder="Mohammed Nadeem Ahmad" />
+      </label>
+      <label class="field">
+        Monthly Salary
+        <input type="number" id="monthlySalaryInput" min="0" step="100" placeholder="e.g. 60000" />
+      </label>
+      <label class="field">
+        Duty Hours / Day
+        <input type="number" id="dutyHoursInput" min="1" max="24" step="0.5" value="8" />
+      </label>
+      <label class="field">
+        Overtime Rate Multiplier
+        <input type="number" id="otMultiplierInput" min="0.5" max="5" step="0.25" value="1.0" />
+      </label>
+
+      <div class="profile-actions">
+        <button type="button" onclick="saveProfileDraft()">Save</button>
+        <button type="button" class="ghost" onclick="cancelProfileDraft()">Cancel</button>
+      </div>
+    </div>
+
+    <div id="panelSetting" style="display:none;">
+      <label class="field">
+        Month Sheet (Change = Auto Save Old & New Page)
+        <input type="month" id="monthInput" onchange="onMonthChange()" />
+      </label>
+      <label class="field">
+        Default Weekly Holiday
+        <select id="weeklyOffInput" onchange="onWeeklyOffChange()">
+          <option value="0">Sunday (Default)</option>
+          <option value="5">Friday</option>
+          <option value="6">Saturday</option>
+          <option value="-1">None (Manual only)</option>
+        </select>
+      </label>
+      <label class="field">
+        Working Days / Month (Backend)
+        <input type="number" id="workingDaysInput" min="1" max="31" step="1" value="26" onchange="saveSettings()" />
+      </label>
+      <label class="muted" style="display:block;margin-bottom:8px;">
+        <input type="checkbox" id="paidHolidaysInput" checked onchange="saveSettings()" style="width:auto;height:auto;" />
+        Count Holidays as paid days
+      </label>
+      <label class="muted" style="display:block;margin-bottom:8px;">
+        <input type="checkbox" id="deductAbsentInput" checked onchange="saveSettings()" style="width:auto;height:auto;" />
+        Deduct money for Absent days
+      </label>
+      <label class="muted" style="display:block;margin-bottom:10px;">
+        <input type="checkbox" id="preferBioInput" onchange="saveSettings()" style="width:auto;height:auto;" />
+        Try Fingerprint first (HTTPS/localhost)
+      </label>
+      <div class="row">
+        <button type="button" class="ghost" onclick="setPinCode()">Set PIN</button>
+        <button type="button" class="ghost" onclick="lockApp()">Lock Now</button>
+        <button type="button" class="ghost" onclick="testBiometricOnly()">Test Bio</button>
+        <button type="button" class="danger" onclick="resetCurrentMonth()">Reset Month</button>
+      </div>
+    </div>
+
+    <div id="panelLogin" style="display:none;">
+      <label class="field">
+        Gmail Account (for Backup)
+        <input type="email" id="backupEmailInput" placeholder="yourname@gmail.com" onchange="saveSettings()" />
+      </label>
+      <div class="row" style="margin-bottom:10px;">
+        <button type="button" class="secondary" onclick="sendViaGmail()">Gmail Login & Backup</button>
+        <button type="button" class="ghost" onclick="downloadBackupJSON()">Download JSON</button>
+      </div>
+      <label class="field">
+        Restore Backup File (.json)
+        <input type="file" id="restoreFileInput" accept=".json,application/json" onchange="restoreFromFile(event)" />
+      </label>
+      <textarea id="backupJsonBox" rows="3" placeholder="Paste backup JSON here..."></textarea>
+      <div class="row" style="margin-top:8px;">
+        <button type="button" class="warn" onclick="restoreFromTextarea()">Restore Text</button>
+        <button type="button" class="ghost" onclick="exportCSV()">Export CSV</button>
+      </div>
+    </div>
+
+    <!-- About Tab (Fixed / Read-Only) -->
+    <div id="panelAbout" style="display:none;">
+      <div class="about-card" id="aboutFixedCard" aria-readonly="true">
+        <div class="about-header">
+          <div>
+            <div class="about-title">CrewRoster</div>
+            <div class="about-sub">Official Application & Developer Details</div>
+          </div>
+          <span class="about-badge">Locked</span>
+        </div>
+        <div class="about-list" id="aboutFixedList"></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="app">
+    <div class="topbar">
+      <div class="row">
+        <button type="button" class="menu-btn" onclick="toggleDrawer(true)" aria-label="Open Menu">☰</button>
+        <h1>CrewRoster</h1>
+      </div>
+      <span class="pill" id="authBadge">Basic</span>
+    </div>
+
+    <div class="card">
+      <div class="profile-hero">
+        <div class="dp-box" id="dpBox" onclick="triggerDpPicker()" title="Tap to select DP"></div>
+        <div style="flex:1;min-width:180px;">
+          <div style="font-size:1.15rem;font-weight:800;" id="heroName">Mohammed Nadeem Ahmad</div>
+          <div class="muted" id="heroSub">Month: 2026-12 | Holiday: Sunday</div>
+          <div class="row" style="margin-top:8px;">
+            <button type="button" onclick="smartPunch('IN')">Smart IN</button>
+            <button type="button" class="secondary" onclick="smartPunch('OUT')">Smart OUT</button>
+          </div>
+        </div>
+      </div>
+      <div class="alerts" id="smartAlerts"></div>
+    </div>
+
+    <div class="card">
+      <h2>Salary Calculator</h2>
+      <div class="kpi-banner">
+        <div class="kpi-4" id="kpiCards"></div>
+      </div>
+      <div class="calc-box" id="calcBreakdown"></div>
+    </div>
+
+    <div class="card">
+      <div class="sheet-header">
+        <h2>Saved Month Sheet Card</h2>
+        <div class="sheet-switcher">
+          <button type="button" class="nav-btn" onclick="stepMonthCard(-1)">&lt;</button>
+          <select id="monthCardSelect" onchange="selectMonthCard(this.value)"></select>
+          <button type="button" class="nav-btn" onclick="stepMonthCard(1)">&gt;</button>
+        </div>
+      </div>
+      <div id="monthCardSingle"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="scheduleTitle" style="margin-bottom:8px;">Month Schedule</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Day</th>
+              <th>IN</th>
+              <th>OUT</th>
+              <th class="num">Work</th>
+              <th class="num">OT</th>
+              <th class="num">OT Pay</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "crewroster_state_v11";
+    const DP_KEY = "crewroster_dp_v1";
+    const BIO_KEY = "crewroster_bio_cred_v1";
+    const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const OFF_LABELS = { 0: "Sunday", 5: "Friday", 6: "Saturday", "-1": "Manual" };
+
+    const ABOUT_INFO = Object.freeze({
+      appName: "CrewRoster",
+      phone: "+923004904914",
+      owner: "Mohammed Nadeem Ahmad",
+      email: "Rana Nadeem asgar@gmail.com",
+      address: "Lahore, Pakistan"
+    });
+
+    function renderAboutCard() {
+      const list = document.getElementById("aboutFixedList");
+      if (!list) return;
+      const rows = [
+        ["Application", ABOUT_INFO.appName],
+        ["Contact", ABOUT_INFO.phone],
+        ["Owner", ABOUT_INFO.owner],
+        ["Email", ABOUT_INFO.email],
+        ["Address", ABOUT_INFO.address]
+      ];
+      list.innerHTML = rows.map(([label, val]) => `
+        <div class="about-row">
+          <span class="about-label">${label}</span>
+          <span class="about-val">${val}</span>
+        </div>
+      `).join("");
+    }
+
+    let profileDraftDp = null;
+
+    function currentMonthStr() { return new Date().toISOString().slice(0, 7); }
+    function todayDateStr() { return new Date().toISOString().slice(0, 10); }
+    function nowTimeStr() { return new Date().toTimeString().slice(0, 5); }
+    function daysInMonth(ym) { const [y, m] = ym.split("-").map(Number); return new Date(y, m, 0).getDate(); }
+    function isSecureBioContext() { return window.isSecureContext && !!window.PublicKeyCredential; }
+
+    function lockApp() {
+      toggleDrawer(false);
+      document.getElementById("lockPinInput").value = "";
+      document.getElementById("lockScreen").classList.add("open");
+    }
+
+    function unlockWithPin() {
+      const state = loadState();
+      const entered = document.getElementById("lockPinInput").value.trim();
+      if (!state.pinCode || entered === state.pinCode) {
+        document.getElementById("lockScreen").classList.remove("open");
+      } else {
+        alert("Wrong PIN");
+      }
+    }
+
+    function toggleDrawer(open) {
+      if (!open) profileDraftDp = null;
+      document.getElementById("drawer").classList.toggle("open", open);
+      document.getElementById("drawerBackdrop").classList.toggle("open", open);
+      if (open) syncProfileFormFromState();
+    }
+
+    function switchTab(tab) {
+      ["profile", "setting", "login", "about"].forEach(t => {
+        document.getElementById("tab" + t[0].toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
+        document.getElementById("panel" + t[0].toUpperCase() + t.slice(1)).style.display = t === tab ? "block" : "none";
+      });
+      if (tab === "profile") syncProfileFormFromState();
+      if (tab === "about") renderAboutCard();
+    }
+
+    function triggerDpPicker() {
+      profileDraftDp = null;
+      switchTab("profile");
+      toggleDrawer(true);
+      setTimeout(() => document.getElementById("dpFileInput").click(), 120);
+    }
+
+    function getSavedDp() {
+      try { return localStorage.getItem(DP_KEY) || ""; } catch { return ""; }
+    }
+
+    function setSavedDp(dataUrl) {
+      try {
+        if (dataUrl) localStorage.setItem(DP_KEY, dataUrl);
+        else localStorage.removeItem(DP_KEY);
+      } catch {
+        alert("DP save nahi ho saki (storage limit).");
+      }
+    }
+
+    function compressImageToDataUrl(file, maxSize = 260, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("File read fail"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Image decode fail"));
+          img.onload = () => {
+            const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = String(reader.result || "");
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function onDpUpload(e) {
+      const input = e.target;
+      const file = input.files?.[0];
+      if (!file) return;
+      try {
+        profileDraftDp = await compressImageToDataUrl(file);
+        renderDpPreview();
+      } catch (err) {
+        alert("Photo load nahi hui: " + err.message);
+      } finally {
+        input.value = "";
+      }
+    }
+
+    function clearDpDraft() {
+      profileDraftDp = "";
+      renderDpPreview();
+    }
+
+    function renderDpPreview() {
+      const state = loadState();
+      const name = (document.getElementById("userNameInput").value || state.userName || "CR").trim();
+      const activeDp = profileDraftDp !== null ? profileDraftDp : getSavedDp();
+      const el = document.getElementById("dpDraftPreview");
+      if (activeDp) el.innerHTML = `<img src="${activeDp}" alt="DP Preview" />`;
+      else el.textContent = name.slice(0, 2).toUpperCase();
+    }
+
+    function syncProfileFormFromState() {
+      const state = loadState();
+      document.getElementById("userNameInput").value = state.userName || "";
+      document.getElementById("monthlySalaryInput").value = state.monthlySalary || "";
+      document.getElementById("dutyHoursInput").value = state.dutyHours;
+      document.getElementById("otMultiplierInput").value = state.otMultiplier;
+      renderDpPreview();
+    }
+
+    function saveProfileDraft() {
+      const state = loadState();
+      const ym = state.selectedMonth || currentMonthStr();
+      state.userName = document.getElementById("userNameInput").value.trim();
+      state.monthlySalary = Math.max(0, parseFloat(document.getElementById("monthlySalaryInput").value) || 0);
+      state.dutyHours = Math.min(24, Math.max(0.5, parseFloat(document.getElementById("dutyHoursInput").value) || 8));
+      state.otMultiplier = Math.max(0, parseFloat(document.getElementById("otMultiplierInput").value) || 1.0);
+
+      if (profileDraftDp !== null) {
+        setSavedDp(profileDraftDp);
+        profileDraftDp = null;
+      }
+
+      captureMonthSnapshot(state, ym);
+      saveState(state);
+      toggleDrawer(false);
+      render();
+    }
+
+    function cancelProfileDraft() {
+      profileDraftDp = null;
+      syncProfileFormFromState();
+      toggleDrawer(false);
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        return {
+          userName: "", backupEmail: "", pinCode: "", preferBio: false,
+          selectedMonth: currentMonthStr(), dutyHours: 8, weeklyOff: 0,
+          monthlySalary: 0, workingDays: 26, otMultiplier: 1.0,
+          paidHolidays: true, deductAbsent: true,
+          months: {}, monthSnapshots: {}
+        };
+      }
+      const parsed = JSON.parse(raw);
+      parsed.monthSnapshots = parsed.monthSnapshots || {};
+      return parsed;
+    }
+
+    function saveState(state) {
+      const copy = { ...state };
+      delete copy.dpDataUrl;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));
+    }
+
+    function buildProfileSnapshot(state) {
+      return {
+        userName: state.userName || "",
+        monthlySalary: Number(state.monthlySalary) || 0,
+        dutyHours: Number(state.dutyHours) || 8,
+        otMultiplier: Number(state.otMultiplier) || 1.0,
+        weeklyOff: Number(state.weeklyOff ?? 0),
+        workingDays: Number(state.workingDays) || 26,
+        paidHolidays: state.paidHolidays !== false,
+        deductAbsent: state.deductAbsent !== false,
+        savedAt: new Date().toISOString()
+      };
+    }
+
+    function captureMonthSnapshot(state, ym) {
+      state.monthSnapshots[ym] = buildProfileSnapshot(state);
+    }
+
+    function ensureMonth(state, ym, useSnapshotIfExists = true) {
+      const isNew = !state.months[ym];
+      if (!state.months[ym]) state.months[ym] = {};
+      const snap = (useSnapshotIfExists && state.monthSnapshots[ym]) ? state.monthSnapshots[ym] : null;
+      const offDay = Number(snap ? snap.weeklyOff : state.weeklyOff);
+      const totalDays = daysInMonth(ym);
+      for (let d = 1; d <= totalDays; d++) {
+        const dateKey = `${ym}-${String(d).padStart(2, "0")}`;
+        if (!state.months[ym][dateKey]) {
+          const dow = new Date(dateKey + "T00:00:00").getDay();
+          const defaultStatus = (offDay >= 0 && dow === offDay) ? "Holiday" : "Present";
+          state.months[ym][dateKey] = { inTime: "", outTime: "", status: defaultStatus };
+        }
+      }
+      if (isNew) {
+        state.monthSnapshots[ym] = buildProfileSnapshot(state);
+      }
+    }
+
+    function parseMinutes(hhmm) {
+      if (!hhmm) return null;
+      const [h, m] = hhmm.split(":").map(Number);
+      return (Number.isNaN(h) || Number.isNaN(m)) ? null : h * 60 + m;
+    }
+
+    function computeRow(rec, dutyHours) {
+      const inMin = parseMinutes(rec.inTime);
+      const outMin = parseMinutes(rec.outTime);
+      if (inMin === null || outMin === null) return { worked: 0, ot: 0 };
+      let diff = outMin - inMin;
+      if (diff < 0) diff += 24 * 60;
+      const worked = +(diff / 60).toFixed(2);
+      const status = rec.status || "Present";
+      const ot = status === "Holiday" ? worked : +(Math.max(0, worked - dutyHours)).toFixed(2);
+      return { worked, ot };
+    }
+
+    function getEffectiveConfig(state, ym) {
+      const snap = state.monthSnapshots && state.monthSnapshots[ym];
+      return {
+        salary: Math.max(0, Number(snap ? snap.monthlySalary : state.monthlySalary) || 0),
+        days: Math.max(1, Number(snap ? snap.workingDays : state.workingDays) || 26),
+        dutyHours: Math.max(0.5, Number(snap ? snap.dutyHours : state.dutyHours) || 8),
+        multiplier: Math.max(0, Number(snap ? snap.otMultiplier : state.otMultiplier) || 1.0),
+        paidHolidays: snap ? snap.paidHolidays !== false : state.paidHolidays !== false,
+        deductAbsent: snap ? snap.deductAbsent !== false : state.deductAbsent !== false
+      };
+    }
+
+    function computeRates(cfg) {
+      const dailyRate = cfg.salary / cfg.days;
+      const hourlyRate = dailyRate / cfg.dutyHours;
+      const otHourlyRate = hourlyRate * cfg.multiplier;
+      return { ...cfg, dailyRate, hourlyRate, otHourlyRate };
+    }
+
+    function computeMonthSummary(state, ym) {
+      ensureMonth(state, ym);
+      const cfg = getEffectiveConfig(state, ym);
+      const rates = computeRates(cfg);
+      const monthMap = state.months[ym];
+      const counts = { Present: 0, Absent: 0, Holiday: 0 };
+      let totalWorked = 0, totalOT = 0, missingOut = 0;
+
+      Object.keys(monthMap).forEach(dateKey => {
+        const rec = monthMap[dateKey];
+        counts[rec.status] = (counts[rec.status] || 0) + 1;
+        if (rec.inTime && !rec.outTime && rec.status !== "Absent") missingOut++;
+        const { worked, ot } = computeRow(rec, rates.dutyHours);
+        totalWorked += worked;
+        totalOT += ot;
+      });
+
+      const absentDays = counts.Absent || 0;
+      const presentCombinedDays = (counts.Present || 0) + (counts.Holiday || 0);
+      const otPay = totalOT * rates.otHourlyRate;
+      const absentDeduction = rates.deductAbsent ? absentDays * rates.dailyRate : 0;
+      const baseSalary = rates.paidHolidays ? rates.salary : presentCombinedDays * rates.dailyRate;
+      const totalSalary = Math.max(0, baseSalary - absentDeduction) + otPay;
+
+      return {
+        daysCount: Object.keys(monthMap).length, absentDays, presentCombinedDays,
+        totalWorked, totalOT, missingOut, otPay, absentDeduction, baseSalary, totalSalary, rates
+      };
+    }
+
+    function fmtMoney(n) { return Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 1 }); }
+
+    function setPinCode() {
+      const state = loadState();
+      const pin = prompt("Backup PIN set karein (blank for none):", state.pinCode || "");
+      if (pin === null) return;
+      state.pinCode = pin.trim();
+      saveState(state);
+      render();
+    }
+
+    async function tryWebAuthnVerify() {
+      if (!isSecureBioContext()) return false;
+      try {
+        const existing = localStorage.getItem(BIO_KEY);
+        if (!existing) {
+          const cred = await navigator.credentials.create({
+            publicKey: {
+              challenge: crypto.getRandomValues(new Uint8Array(32)),
+              rp: { name: ABOUT_INFO.appName },
+              user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "owner@local", displayName: "Owner" },
+              pubKeyCredParams: [{ alg: -7, type: "public-key" }, { alg: -257, type: "public-key" }],
+              authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+              timeout: 45000
+            }
+          });
+          localStorage.setItem(BIO_KEY, btoa(String.fromCharCode(...new Uint8Array(cred.rawId))));
+          return true;
+        }
+        const rawId = Uint8Array.from(atob(existing), c => c.charCodeAt(0));
+        await navigator.credentials.get({
+          publicKey: {
+            challenge: crypto.getRandomValues(new Uint8Array(32)),
+            allowCredentials: [{ id: rawId, type: "public-key" }],
+            userVerification: "required",
+            timeout: 45000
+          }
+        });
+        return true;
+      } catch { return false; }
+    }
+
+    async function testBiometricOnly() {
+      if (!isSecureBioContext()) { alert("HTTPS ya localhost par fingerprint kaam karta hai."); return; }
+      const ok = await tryWebAuthnVerify();
+      alert(ok ? "Fingerprint verified!" : "Verify nahi ho saka.");
+    }
+
+    async function smartAuthorize(type) {
+      const state = loadState();
+      if (state.preferBio && isSecureBioContext() && await tryWebAuthnVerify()) return true;
+      if (state.pinCode) {
+        const entered = prompt(`Enter PIN for ${type}:`);
+        if (entered !== state.pinCode) { alert("Wrong PIN"); return false; }
+        return true;
+      }
+      return confirm(`Confirm ${type} at ${nowTimeStr()}?`);
+    }
+
+    async function smartPunch(type) {
+      if (!await smartAuthorize(type)) return;
+      const today = todayDateStr();
+      const ym = today.slice(0, 7);
+      const state = loadState();
+      state.selectedMonth = ym;
+      ensureMonth(state, ym);
+      const rec = state.months[ym][today];
+      if (type === "IN") { rec.inTime = nowTimeStr(); if (rec.status === "Absent") rec.status = "Present"; }
+      else { if (!rec.inTime) rec.inTime = nowTimeStr(); rec.outTime = nowTimeStr(); }
+      saveState(state);
+      render();
+    }
+
+    function saveSettings() {
+      const state = loadState();
+      const ym = state.selectedMonth || currentMonthStr();
+      state.backupEmail = document.getElementById("backupEmailInput").value.trim();
+      state.workingDays = Math.min(31, Math.max(1, parseInt(document.getElementById("workingDaysInput").value, 10) || 26));
+      state.paidHolidays = document.getElementById("paidHolidaysInput").checked;
+      state.deductAbsent = document.getElementById("deductAbsentInput").checked;
+      state.preferBio = document.getElementById("preferBioInput").checked;
+      captureMonthSnapshot(state, ym);
+      saveState(state);
+      render();
+    }
+
+    function onMonthChange() {
+      const state = loadState();
+      const oldYm = state.selectedMonth || currentMonthStr();
+      const newYm = document.getElementById("monthInput").value || currentMonthStr();
+      if (oldYm && state.months[oldYm]) captureMonthSnapshot(state, oldYm);
+      state.selectedMonth = newYm;
+      ensureMonth(state, newYm, false);
+      captureMonthSnapshot(state, newYm);
+      saveState(state);
+      render();
+    }
+
+    function selectMonthCard(ym) {
+      if (!ym) return;
+      const state = loadState();
+      const oldYm = state.selectedMonth || currentMonthStr();
+      if (oldYm && state.months[oldYm]) captureMonthSnapshot(state, oldYm);
+      state.selectedMonth = ym;
+      ensureMonth(state, ym);
+      saveState(state);
+      render();
+    }
+
+    function stepMonthCard(delta) {
+      const state = loadState();
+      const ym = state.selectedMonth || currentMonthStr();
+      const keys = Object.keys(state.months).sort();
+      const nextIdx = keys.indexOf(ym) + delta;
+      if (nextIdx >= 0 && nextIdx < keys.length) selectMonthCard(keys[nextIdx]);
+    }
+
+    function onWeeklyOffChange() {
+      const state = loadState();
+      const newOff = parseInt(document.getElementById("weeklyOffInput").value, 10);
+      state.weeklyOff = newOff;
+      const ym = state.selectedMonth || currentMonthStr();
+      const monthMap = state.months[ym] || {};
+      Object.keys(monthMap).forEach(dateKey => {
+        const rec = monthMap[dateKey];
+        if (!rec.inTime && !rec.outTime && rec.status !== "Absent") {
+          const dow = new Date(dateKey + "T00:00:00").getDay();
+          rec.status = (newOff >= 0 && dow === newOff) ? "Holiday" : "Present";
+        }
+      });
+      captureMonthSnapshot(state, ym);
+      saveState(state);
+      render();
+    }
+
+    function updateTime(dateKey, field, val) {
+      const state = loadState();
+      const ym = dateKey.slice(0, 7);
+      ensureMonth(state, ym);
+      state.months[ym][dateKey][field] = val;
+      if (val && state.months[ym][dateKey].status === "Absent") state.months[ym][dateKey].status = "Present";
+      saveState(state);
+      render();
+    }
+
+    function updateStatus(dateKey, val) {
+      const state = loadState();
+      const ym = dateKey.slice(0, 7);
+      ensureMonth(state, ym);
+      state.months[ym][dateKey].status = val;
+      saveState(state);
+      render();
+    }
+
+    function resetCurrentMonth() {
+      const state = loadState();
+      const ym = state.selectedMonth || currentMonthStr();
+      if (!confirm(`${ym} reset karna hai?`)) return;
+      delete state.months[ym];
+      delete state.monthSnapshots[ym];
+      ensureMonth(state, ym, false);
+      saveState(state);
+      render();
+    }
+
+    function downloadBackupJSON() {
+      const state = loadState();
+      const payload = { ...state, dpDataUrl: getSavedDp() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `crewroster_backup_${todayDateStr()}.json`; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function sendViaGmail() {
+      const state = loadState();
+      const to = encodeURIComponent(state.backupEmail || "");
+      const subject = encodeURIComponent(`CrewRoster Backup (${state.userName || "User"})`);
+      const body = encodeURIComponent(`BACKUP_JSON_START\n${JSON.stringify(state)}\nBACKUP_JSON_END`);
+      window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${subject}&body=${body}`, "_blank");
+    }
+
+    function applyBackupText(text) {
+      const match = text.match(/BACKUP_JSON_START\s*([\s\S]*?)\s*BACKUP_JSON_END/);
+      const parsed = JSON.parse(match ? match[1] : text.trim());
+      if (!parsed || typeof parsed !== "object" || !parsed.months) throw new Error("Invalid backup");
+      parsed.monthSnapshots = parsed.monthSnapshots || {};
+      if (parsed.dpDataUrl) setSavedDp(parsed.dpDataUrl);
+      saveState(parsed);
+      alert("Backup restored!");
+      render();
+    }
+
+    function restoreFromFile(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { try { applyBackupText(String(reader.result || "")); } catch (err) { alert(err.message); } };
+      reader.readAsText(file);
+    }
+
+    function restoreFromTextarea() {
+      try { applyBackupText(document.getElementById("backupJsonBox").value); } catch (err) { alert(err.message); }
+    }
+
+    function exportCSV() {
+      const state = loadState();
+      const ym = state.selectedMonth || currentMonthStr();
+      const summary = computeMonthSummary(state, ym);
+      const rows = [["Name", "Date", "Day", "IN", "OUT", "Worked", "OT", "OTPay", "Status"]];
+      Object.keys(state.months[ym]).sort().forEach(dateKey => {
+        const r = state.months[ym][dateKey];
+        const dow = DAY_NAMES[new Date(dateKey + "T00:00:00").getDay()];
+        const { worked, ot } = computeRow(r, summary.rates.dutyHours);
+        rows.push([state.userName || "", dateKey, dow, r.inTime, r.outTime, worked, ot, +(ot * summary.rates.otHourlyRate).toFixed(2), r.status]);
+      });
+      const blob = new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `crewroster_${ym}.csv`; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function render() {
+      renderAboutCard();
+      const state = loadState();
+      const ym = state.selectedMonth || currentMonthStr();
+      ensureMonth(state, ym);
+      saveState(state);
+
+      const bioReady = isSecureBioContext();
+      const badge = document.getElementById("authBadge");
+      badge.textContent = state.pinCode ? "PIN Lock" : (bioReady ? "Bio Ready" : "Basic");
+      badge.className = "pill " + (state.pinCode || bioReady ? "ok" : "warn");
+
+      const snap = state.monthSnapshots[ym] || buildProfileSnapshot(state);
+      const displayName = snap.userName || state.userName || ABOUT_INFO.owner;
+      document.getElementById("heroName").textContent = displayName;
+      document.getElementById("heroSub").textContent =
+        `Month: ${ym}  •  Duty: ${snap.dutyHours}h  •  OT: ${snap.otMultiplier}x  •  Holiday: ${OFF_LABELS[String(snap.weeklyOff ?? 0)] || "Sunday"}`;
+
+      const dpUrl = getSavedDp();
+      const dpBox = document.getElementById("dpBox");
+      if (dpUrl) dpBox.innerHTML = `<img src="${dpUrl}" alt="DP" />`;
+      else dpBox.textContent = displayName.slice(0, 2).toUpperCase();
+
+      document.getElementById("backupEmailInput").value = state.backupEmail || "";
+      document.getElementById("monthInput").value = ym;
+      document.getElementById("weeklyOffInput").value = String(state.weeklyOff ?? 0);
+      document.getElementById("workingDaysInput").value = state.workingDays;
+      document.getElementById("paidHolidaysInput").checked = state.paidHolidays !== false;
+      document.getElementById("deductAbsentInput").checked = state.deductAbsent !== false;
+      document.getElementById("preferBioInput").checked = !!state.preferBio;
+
+      const summary = computeMonthSummary(state, ym);
+      document.getElementById("smartAlerts").innerHTML = summary.missingOut > 0
+        ? `<div class="alert-item">${summary.missingOut} din mein OUT time missing hai.</div>` : "";
+
+      document.getElementById("kpiCards").innerHTML = `
+        <div class="kpi salary"><span>Salary</span><b>${fmtMoney(summary.rates.salary)}</b></div>
+        <div class="kpi ot"><span>Overtime</span><b>${summary.totalOT.toFixed(1)}h (+${fmtMoney(summary.otPay)})</b></div>
+        <div class="kpi absent"><span>Chhuttiyan (Absent)</span><b>${summary.absentDays}d (-${fmtMoney(summary.absentDeduction)})</b></div>
+        <div class="kpi"><span>Present</span><b>${summary.presentCombinedDays}d</b></div>
+        <div class="kpi total"><span>Total Salary</span><b>${fmtMoney(summary.totalSalary)}</b></div>
+      `;
+
+      document.getElementById("calcBreakdown").innerHTML = `
+        <div class="calc-row"><span>Base Salary</span><b>${fmtMoney(summary.baseSalary)}</b></div>
+        <div class="calc-row"><span>Overtime (${summary.totalOT.toFixed(1)} hrs @ ${summary.rates.multiplier}x)</span><span style="color:#b45309;font-weight:700;">+${fmtMoney(summary.otPay)}</span></div>
+        <div class="calc-row"><span>Absent Deduction (${summary.absentDays} days)</span><span style="color:#dc2626;font-weight:700;">-${fmtMoney(summary.absentDeduction)}</span></div>
+        <div class="calc-row final"><span>Final Payable</span><span>${fmtMoney(summary.totalSalary)}</span></div>
+      `;
+
+      const monthKeys = Object.keys(state.months).sort().reverse();
+      document.getElementById("monthCardSelect").innerHTML = monthKeys.map(mKey =>
+        `<option value="${mKey}" ${mKey === ym ? "selected" : ""}>${mKey}</option>`
+      ).join("");
+      const activeIdx = monthKeys.indexOf(ym);
+      document.getElementById("monthCardSingle").innerHTML = `
+        <div class="m-card-single">
+          <div class="m-top"><span>${ym}</span><span class="pill ok">${activeIdx + 1} / ${monthKeys.length}</span></div>
+          <div class="m-meta"><span>Present: <b>${summary.presentCombinedDays}</b></span><span>Absent: <b>${summary.absentDays}</b></span><span>OT: <b>${summary.totalOT.toFixed(1)}h</b></span></div>
+          <div class="m-net">${fmtMoney(summary.totalSalary)}</div>
+        </div>
+      `;
+
+      document.getElementById("scheduleTitle").textContent = `Schedule — ${ym}`;
+      const today = todayDateStr();
+      const monthMap = state.months[ym];
+      const tbody = document.getElementById("scheduleBody");
+      tbody.innerHTML = "";
+
+      Object.keys(monthMap).sort().forEach(dateKey => {
+        const rec = monthMap[dateKey];
+        const dow = DAY_NAMES[new Date(dateKey + "T00:00:00").getDay()];
+        const { worked, ot } = computeRow(rec, summary.rates.dutyHours);
+        const otPay = ot * summary.rates.otHourlyRate;
+        const tr = document.createElement("tr");
+        if (dateKey === today) tr.className = "today-row";
+        tr.innerHTML = `
+          <td>${dateKey.slice(5)}</td>
+          <td>${dow}</td>
+          <td><input type="time" value="${rec.inTime || ""}" onchange="updateTime('${dateKey}', 'inTime', this.value)" /></td>
+          <td><input type="time" value="${rec.outTime || ""}" onchange="updateTime('${dateKey}', 'outTime', this.value)" /></td>
+          <td class="num">${worked > 0 ? worked + "h" : "-"}</td>
+          <td class="num ${ot > 0 ? "ot-pill" : ""}">${ot > 0 ? ot + "h" : "0h"}</td>
+          <td class="num">${fmtMoney(otPay)}</td>
+          <td>
+            <select onchange="updateStatus('${dateKey}', this.value)">
+              <option value="Present" ${rec.status === "Present" ? "selected" : ""}>Present</option>
+              <option value="Absent" ${rec.status === "Absent" ? "selected" : ""}>Absent</option>
+              <option value="Holiday" ${rec.status === "Holiday" ? "selected" : ""}>Holiday</option>
+            </select>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
